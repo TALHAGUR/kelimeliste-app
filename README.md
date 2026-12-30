@@ -1,56 +1,56 @@
-# Welcome to your Expo app 👋
+<p align="center">
+  <img src="assets/brand/logo-horizontal.svg" alt="Kelimeliste" width="360">
+</p>
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+<p align="center">
+  Türkçe konuşanlar için İngilizce kelime öğrenme uygulaması.<br>
+  “Biliyorum” dedikçe dağda zirveye tırman.
+</p>
 
-## Get started
+---
 
-1. Install dependencies
+## Özellikler
 
-   ```bash
-   npm install
-   ```
+- **Düzeyine göre kelimeler:** A1–A2, B1–B2 ve C1–C2; toplam 8.648 kelime, Türkçe karşılık ve örnek cümleyle.
+- **Kaydırarak öğren:** Kelime kartını sola/sağa kaydırarak ilerle; bildiğin kelimeye “Biliyorum” de, bir daha önerilmesin.
+- **Seviyeler:** Her 10 kelimede dağda bir seviye yüksel, yeni seviyenin kelimelerini aç.
+- **Listem:** Unutmak istemediğin kelimeleri kaydet, tekrar modunda kendini sına.
+- **Arama ve A–Z filtre:** Listende ve bildiklerinde hızlıca bul.
+- **Açık / koyu tema:** İstersen telefonun ayarını takip eder.
+- **Çevrimdışı:** Hesap ya da internet gerekmez; ilerlemen telefonda saklanır.
 
-2. Start the app
+## Teknolojiler
 
-   ```bash
-   npx expo start
-   ```
+[Expo](https://expo.dev) (SDK 58) · React Native · TypeScript · Expo Router · React Native Reanimated & Gesture Handler · react-native-svg · expo-sqlite (kv-store)
 
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+## Çalıştırma
 
 ```bash
-npm run reset-project
+npm install
+npx expo start
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+Telefonda [Expo Go](https://expo.dev/go) ile QR kodu okut. Aynı Wi-Fi'de bağlanamazsan `npx expo start --tunnel` kullan.
 
-### Other setup steps
+## Kelime verisini yeniden üretmek
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+`src/data/words.json`, `scripts/data/` altındaki iki script ile üretilir:
 
-## Learn more
+1. `extract-wiktionary.mjs`: [kaikki.org](https://kaikki.org/dictionary/English/) İngilizce Wiktionary dökümünden (≈500 MB) listedeki kelimelerin anlam, örnek ve Türkçe çevirilerini çıkarır.
+2. `build-words.mjs`: CEFR listeleriyle birleştirip uygulamanın kullandığı JSON'u oluşturur.
 
-To learn more about developing your project with Expo, look at the following resources:
+Ayrıntılar ve kullanım script'lerin başındaki açıklamalarda.
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+## Kaynaklar ve lisans
 
-## Join the community
+**Kod** [MIT lisansı](LICENSE) ile paylaşılmıştır.
 
-Join our community of developers creating universal apps.
+**Kelime verisi** (`src/data/words.json` ve `data-source/`) koddan ayrı lisanslara tabidir:
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+| Veri | Kaynak | Lisans |
+| --- | --- | --- |
+| A1–B2 kelimeleri ve düzeyleri | The CEFR-J Wordlist Version 1.5. Compiled by Yukio Tono, Tokyo University of Foreign Studies ([cefr-j.org](http://www.cefr-j.org/), [Open Language Profiles](https://github.com/openlanguageprofiles/olp-en-cefrj)) | Araştırma ve ticari kullanım için ücretsiz, kaynak gösterilmesi şartıyla. © Tono Laboratory, TUFS |
+| C1–C2 kelimeleri | Octanove Vocabulary Profile C1/C2 v1.0, [Octanove Labs](http://www.octanove.com/) | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+| Türkçe karşılıklar, tanımlar, örnek cümleler | [Wiktionary](https://en.wiktionary.org/) katkıcıları, [kaikki.org](https://kaikki.org/) aracılığıyla | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+
+`src/data/words.json` bu kaynaklardan türetildiği için **CC BY-SA 4.0** lisansıyla paylaşılmıştır. Kaynaklar uygulama içinde de (Ayarlar › Kaynaklar) gösterilir.
