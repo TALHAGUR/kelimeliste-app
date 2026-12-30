@@ -41,3 +41,10 @@ example
 # generated native folders
 /ios
 /android
+# @generated expo skills start
+.agents/skills/expo-sqlite
+.claude/skills/expo-sqlite
+# @generated expo skills end
+
+# Wiktionary ara çýktýsý (scripts/data/extract-wiktionary.mjs ile yeniden üretilebilir)
+data-source/wiktionary-extract.json
