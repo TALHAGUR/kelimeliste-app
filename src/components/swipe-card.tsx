@@ -17,6 +17,8 @@ export type SwipeDirection = -1 | 1;
 type SwipeCardProps = {
   /** Kart hangi yönden geldi? İlk açılışta 0: animasyon yok. */
   enterFrom: SwipeDirection | 0;
+  /** false ise sağa kaydırma (önceki) kabul edilmez, kart yerine döner. */
+  canGoBack?: boolean;
   onSwipe: (direction: SwipeDirection) => void;
   style?: StyleProp<ViewStyle>;
   children: ReactNode;
@@ -31,7 +33,7 @@ type SwipeCardProps = {
  * Kart ekrandan çıkınca JS tarafına haber veriyoruz (scheduleOnRN), o da kelimeyi değiştiriyor.
  * Yeni kelime yeni bir key ile çizildiği için kart sıfırdan, yandan kayarak giriyor.
  */
-export function SwipeCard({ enterFrom, onSwipe, style, children }: SwipeCardProps) {
+export function SwipeCard({ enterFrom, canGoBack = true, onSwipe, style, children }: SwipeCardProps) {
   const { width } = useWindowDimensions();
   const x = useSharedValue(0);
 
@@ -47,12 +49,12 @@ export function SwipeCard({ enterFrom, onSwipe, style, children }: SwipeCardProp
       'worklet';
       const flick = Math.abs(e.velocityX) > 700;
       const far = Math.abs(e.translationX) > width * 0.25;
-      if (!flick && !far) {
+      // Sola kaydırma (negatif) = sonraki kelime
+      const direction: SwipeDirection = (flick ? e.velocityX : e.translationX) < 0 ? 1 : -1;
+      if ((!flick && !far) || (direction === -1 && !canGoBack)) {
         x.value = withSpring(0, { damping: 18, stiffness: 220 });
         return;
       }
-      // Sola kaydırma (negatif) = sonraki kelime
-      const direction: SwipeDirection = (flick ? e.velocityX : e.translationX) < 0 ? 1 : -1;
       x.value = withTiming(-direction * width * 1.1, { duration: 160 }, (finished) => {
         if (finished) {
           scheduleOnRN(onSwipe, direction);

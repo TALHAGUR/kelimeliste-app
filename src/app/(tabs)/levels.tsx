@@ -1,5 +1,6 @@
 import { Link, router } from 'expo-router';
-import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useState } from 'react';
+import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { MountainScene, SCENE_HEIGHT, SCENE_WIDTH, STAGE_POINTS } from '@/components/art/mountain-scene';
@@ -13,13 +14,13 @@ import { Art, FontFamily, MaxContentWidth, Radius, ScreenPadding, Spacing } from
 import { useLevel } from '@/context/level-context';
 import { useProgress } from '@/context/progress-context';
 import { useThemeMode } from '@/context/theme-mode-context';
-import { getLevelInfo, getWordsByLevel, wordId } from '@/data/words';
+import { getLevelInfo } from '@/data/words';
 import { getClimb, WORDS_PER_STAGE } from '@/lib/climb';
 
 export default function LevelsScreen() {
   const { scheme, colors: theme } = useThemeMode();
   const { level } = useLevel();
-  const { known, saved, isKnown } = useProgress();
+  const { known, saved } = useProgress();
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const navInset = useNavInset();
@@ -30,21 +31,51 @@ export default function LevelsScreen() {
   // Sahne tasarımda 390px genişlikte; ekrana göre ölçekle.
   const sceneWidth = Math.min(width, MaxContentWidth);
   const scale = sceneWidth / SCENE_WIDTH;
+  const sceneHeight = SCENE_HEIGHT * scale;
+  const cardOverlap = 66 * scale;
 
-  // Sıradaki seviyede gelecek kelimeler: önündeki kelimeleri öğrendikten sonraki ilk üçü (sadece baş harfleri).
-  const upcoming = getWordsByLevel(level)
-    .filter((w) => !isKnown(wordId(w)))
-    .slice(climb.remaining, climb.remaining + 3);
+  // Ekran kaydırılmasın: sahne ve kartlar sığmazsa sahnenin üstünden (gökyüzünden) kırp.
+  const [screenHeight, setScreenHeight] = useState(0);
+  const [cardsHeight, setCardsHeight] = useState(0);
+  const [headerBottom, setHeaderBottom] = useState(0);
+  const sceneRoom = screenHeight - navInset - cardsHeight + cardOverlap;
+  const crop = screenHeight > 0 && cardsHeight > 0 ? Math.max(0, sceneHeight - sceneRoom) : 0;
 
   return (
-    <ScrollView
-      style={{ backgroundColor: Art.navy }}
-      contentContainerStyle={[styles.content, { paddingBottom: navInset }]}
-      showsVerticalScrollIndicator={false}>
-      <View style={{ width: sceneWidth, height: SCENE_HEIGHT * scale }}>
-        <MountainScene scheme={scheme} />
+    <View
+      style={[styles.screen, { paddingBottom: navInset }]}
+      onLayout={(e) => setScreenHeight(e.nativeEvent.layout.height)}>
+      <View style={{ width: sceneWidth, height: sceneHeight - crop, overflow: 'hidden' }}>
+        <View style={{ width: sceneWidth, height: sceneHeight, marginTop: -crop }}>
+          <MountainScene scheme={scheme} />
 
-        <View style={[styles.header, { top: insets.top + 8 }]}>
+          {STAGE_POINTS.map((point, i) => {
+            // i=0 önceki seviye, i=1 şu anki, i>=2 kilitli seviyeler
+            const stage = climb.stage - 1 + i;
+            if (stage < 1) return null;
+            const state = i === 0 ? 'done' : i === 1 ? 'current' : 'locked';
+            // Kırpılan küçük ekranlarda başlığın altında kalan kilitli düğümleri gösterme.
+            const top = point.y * scale - nodeSize(state) / 2 - crop;
+            if (state === 'locked' && top < headerBottom + 8) return null;
+            return (
+              <StageNode key={stage} stage={stage} state={state} x={point.x * scale} y={point.y * scale} />
+            );
+          })}
+
+          <View
+            style={[
+              styles.hereBubble,
+              { left: (STAGE_POINTS[1].x + 46) * scale, top: (STAGE_POINTS[1].y - 16) * scale },
+            ]}>
+            <ThemedText type="label" style={{ color: Art.navy }}>
+              Buradasın
+            </ThemedText>
+          </View>
+        </View>
+
+        <View
+          style={[styles.header, { top: insets.top + 8 }]}
+          onLayout={(e) => setHeaderBottom(e.nativeEvent.layout.y + e.nativeEvent.layout.height)}>
           <View style={styles.flex}>
             <ThemedText type="title" style={{ color: scheme === 'dark' ? Art.white : Art.navy }}>
               Seviyeler
@@ -65,35 +96,12 @@ export default function LevelsScreen() {
             </Pressable>
           </Link>
         </View>
-
-        {STAGE_POINTS.map((point, i) => {
-          // i=0 önceki seviye, i=1 şu anki, i>=2 kilitli seviyeler
-          const stage = climb.stage - 1 + i;
-          if (stage < 1) return null;
-          return (
-            <StageNode
-              key={stage}
-              stage={stage}
-              state={i === 0 ? 'done' : i === 1 ? 'current' : 'locked'}
-              x={point.x * scale}
-              y={point.y * scale}
-            />
-          );
-        })}
-
-        <View
-          style={[
-            styles.hereBubble,
-            { left: (STAGE_POINTS[1].x + 46) * scale, top: (STAGE_POINTS[1].y - 16) * scale },
-          ]}>
-          <ThemedText type="label" style={{ color: Art.navy }}>
-            Buradasın
-          </ThemedText>
-        </View>
       </View>
 
       {/* Sıradaki seviye kartı (tasarım: Seviyeler alt kartı) */}
-      <View style={[styles.cards, { marginTop: -66 * scale, width: sceneWidth }]}>
+      <View
+        style={[styles.cards, { marginTop: -cardOverlap, width: sceneWidth }]}
+        onLayout={(e) => setCardsHeight(e.nativeEvent.layout.height)}>
         <Card style={styles.nextCard}>
           <View style={styles.nextTop}>
             <Icon name="lock" size={24} color={theme.text} />
@@ -108,24 +116,6 @@ export default function LevelsScreen() {
           <ThemedText type="small" themeColor="textSecondary">
             Kilidi açmak için {climb.remaining} kelimeye daha “Biliyorum” de
           </ThemedText>
-
-          {upcoming.length > 0 && (
-            <>
-              <View style={styles.teasers} accessibilityLabel="Sıradaki seviyede açılacak kelimeler">
-                {upcoming.map((w) => (
-                  <View key={wordId(w)} style={[styles.teaser, { backgroundColor: theme.surfaceSoft }]}>
-                    <ThemedText type="wordRow">{w.word.charAt(0).toUpperCase()}</ThemedText>
-                    {Array.from({ length: 5 }, (_, i) => (
-                      <View key={i} style={styles.teaserDot} />
-                    ))}
-                  </View>
-                ))}
-              </View>
-              <ThemedText type="small" themeColor="textSecondary">
-                ve {WORDS_PER_STAGE - upcoming.length} kelime daha seni bekliyor
-              </ThemedText>
-            </>
-          )}
         </Card>
 
         <View style={[styles.listCard, { backgroundColor: theme.accent }]}>
@@ -146,7 +136,7 @@ export default function LevelsScreen() {
           />
         </View>
       </View>
-    </ScrollView>
+    </View>
   );
 }
 
@@ -158,8 +148,12 @@ type StageNodeProps = {
   y: number;
 };
 
+function nodeSize(state: StageNodeProps['state']) {
+  return state === 'current' ? 76 : 60;
+}
+
 function StageNode({ stage, state, x, y }: StageNodeProps) {
-  const size = state === 'current' ? 76 : 60;
+  const size = nodeSize(state);
   const label =
     state === 'done'
       ? `Seviye ${stage}, tamamlandı`
@@ -195,8 +189,11 @@ function StageNode({ stage, state, x, y }: StageNodeProps) {
 }
 
 const styles = StyleSheet.create({
-  content: {
+  screen: {
+    flex: 1,
     alignItems: 'center',
+    overflow: 'hidden',
+    backgroundColor: Art.navy,
   },
   flex: {
     flex: 1,
@@ -286,25 +283,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-  },
-  teasers: {
-    flexDirection: 'row',
-    gap: 8,
-  },
-  teaser: {
-    flex: 1,
-    height: 48,
-    borderRadius: 18,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 4,
-  },
-  teaserDot: {
-    width: 7,
-    height: 7,
-    borderRadius: 4,
-    backgroundColor: '#a09bb0',
   },
   listCard: {
     flexDirection: 'row',

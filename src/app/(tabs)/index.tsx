@@ -114,8 +114,12 @@ function WordDeck({ level }: { level: Level }) {
   const id = wordId(current);
   const inList = isSaved(id);
 
+  // İlk kelimeden geriye gidilmez (sona sarmasın).
+  const canGoBack = position > 0;
+
   // Kaydırma da oklar da buradan geçer: 1 = sonraki, -1 = önceki.
   const go = (direction: SwipeDirection) => {
+    if (direction === -1 && !canGoBack) return;
     setEnterFrom(direction);
     setTurn((t) => t + 1);
     setIndex((i) => (i + direction + words.length) % words.length);
@@ -129,7 +133,12 @@ function WordDeck({ level }: { level: Level }) {
   return (
     <>
       {/* key değişince kart sıfırdan çizilir ve yandan kayarak gelir. */}
-      <SwipeCard key={`${id}:${turn}`} enterFrom={enterFrom} onSwipe={go} style={styles.wordCard}>
+      <SwipeCard
+        key={`${id}:${turn}`}
+        enterFrom={enterFrom}
+        canGoBack={canGoBack}
+        onSwipe={go}
+        style={styles.wordCard}>
         <Card style={styles.wordCard}>
           <View style={styles.banner}>
             <WordBanner level={level} scheme={scheme} />
@@ -142,6 +151,7 @@ function WordDeck({ level }: { level: Level }) {
               icon="chevronLeft"
               variant="soft"
               accessibilityLabel="Önceki kelime"
+              disabled={!canGoBack}
               onPress={() => go(-1)}
             />
             <ThemedText type="label" themeColor="textSecondary">
